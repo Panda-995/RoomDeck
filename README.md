@@ -1,22 +1,38 @@
 # RoomDeck
 
-[更新日志 / Changelog](CHANGELOG.md)
-
 **给现实中的一个房间，再开一个数字房间。**
 
-[English](README.en.md) · [部署](docs/DEPLOYMENT.md) · [开发与测试](docs/DEVELOPMENT.md) · [实现状态](docs/IMPLEMENTATION.md)
+朋友来家里聚餐，大家拍的照片散在各自的手机里。用 NAS 开一个 RoomDeck 房间，来的人扫码就能传照片，主持人挑几张放到电视上轮播。散场前把内容打包带走，房间到期后自动清理。
 
-已加入表情与弹幕、断线恢复与上传续传、投屏排队、指定投票上屏，见 [功能说明与边界](docs/FEATURES-2026-09.md) 和 [界面预览](docs/features-preview.html)。
+[English](README.en.md) · [NAS 部署](docs/NAS.md) · [服务器部署](docs/DEPLOYMENT.md) · [投屏配置](docs/SCREEN-SHARING.md) · [更新日志](CHANGELOG.md)
 
-RoomDeck 是自托管的现场临时共享空间。参与者扫码或输入房间码，无需账号即可分享照片、文件、便签和链接，并参与投票。主持人选择内容上屏，在手机或电脑上控制电视/投影，活动结束后导出内容并自动清理。
+## 第一次开房间
 
-[NAS 部署包 / NAS deployment bundle](https://github.com/Panda-995/RoomDeck/releases/download/nas-deploy-20260913/RoomDeck-NAS.zip) · [SHA256](https://github.com/Panda-995/RoomDeck/releases/download/nas-deploy-20260913/RoomDeck-NAS-SHA256SUMS.txt)
+1. **主持人建房。** 设置保留期限、人数和容量，按需开启投票、游戏等功能。把二维码或六位房间码发给现场的人，访客填个昵称就能加入，不需要注册。
+2. **访客分享内容。** 手机上传照片和文件，也可以发便签、贴链接、开匿名投票。上传中断后可以续传，刷新页面后需重新选择原文件。
+3. **电视打开只读大屏。** 主持人在手机或电脑上给照片点「加入上屏」，再把「现场大屏」切到「照片轮播」。**加入上屏只代表可以展示，不会切换当前模式。** 要显示文字，选「便签与链接」；要看票数，选「投票」并指定具体投票。
+4. **散场前导出 ZIP。** 下载并检查导出包和校验清单，别把临时房间当作长期相册。
 
-## Docker 启动
+<details>
+<summary>查看主持人界面截图</summary>
 
-NAS 新安装可使用 [NAS 专用配置](compose.nas.yaml)：只需填写 NAS 局域网 IP，无需 `.env` 或外部初始化脚本。服务说明、数据映射与已有部署切换方法见 [NAS 部署](docs/NAS.md)。
+![RoomDeck 主持人控制台](docs/screenshots/ui-after/host.png)
 
-下载本仓库的 `compose.yaml` 即可部署。镜像 `ghcr.io/panda-995/roomdeck:latest` 支持 Linux amd64 / arm64。
+</details>
+
+## 部署：选一种即可
+
+两种方式都使用 `ghcr.io/panda-995/roomdeck:latest`，支持 Linux amd64 和 arm64。需要 Docker Compose v2，且支持 `service_completed_successfully`。
+
+### NAS 容器管理器
+
+下载 [NAS 部署包](https://github.com/Panda-995/RoomDeck/releases/download/nas-deploy-20260913/RoomDeck-NAS.zip)（[SHA256](https://github.com/Panda-995/RoomDeck/releases/download/nas-deploy-20260913/RoomDeck-NAS-SHA256SUMS.txt)）并解压，或单独下载 [compose.nas.yaml](compose.nas.yaml)。
+
+把 `ROOMDECK_MEDIA_IP` 改成 NAS 的局域网 IP，例如 `192.168.31.20`。在容器管理器中将整份文件作为一个 Compose 项目导入并启动，不要拆成三个独立容器。新安装无需额外创建 `.env` 或手动生成密钥。
+
+### 命令行
+
+将仓库根目录的 [compose.yaml](compose.yaml) 保存到单独的目录，在该目录执行：
 
 ```sh
 docker compose pull
@@ -24,33 +40,30 @@ docker compose up -d
 docker compose logs roomdeck
 ```
 
-打开 `http://服务器IP:8080`，用日志中的 **First-run setup token** 完成首次初始化，管理员密码在网页设置。初始化令牌验证后失效，无需自己配置数据库或生成密钥。
+使用域名时，启动前把 [.env.example](.env.example) 复制为 `.env`，将 `BASE_URL` 设为访客能打开的完整地址。局域网直接用服务器 IP，不要把 `localhost` 发给其他人。
 
-默认使用命名数据卷，也可通过 `.env` 的 `ROOMDECK_DATA_PATH=./data` 映射全部业务数据。Compose 同时启动非 root 的 RoomDeck 应用和 LiveKit 媒体服务，并自动初始化媒体密钥。部署方式不会关闭已实现功能，前端不依赖 CDN、外部字体或图片 API。
+### 首次登录与检查
 
-多人投屏需要正确的媒体 IP、端口和 HTTPS；可复用现有反代，或使用附带的自动 HTTPS 配置，详见 [投屏部署](docs/SCREEN-SHARING.md)。普通局域网 HTTP 可以共享文件，但不能保证允许浏览器捕获屏幕。
+打开 `http://服务器IP:8080`，从 `roomdeck` 服务日志中复制 **First-run setup token**，在网页上设置管理员用户名和至少 12 位的密码。令牌用过一次就失效，无需发给访客。
 
-使用域名时将 `.env.example` 复制为 `.env`，设置 `BASE_URL` 为参与者可访问的完整地址，再执行启动命令。局域网可直接使用服务器 IP；不要使用 localhost 邀请其他设备。
+| 现象 | 怎么处理 |
+| --- | --- |
+| `media-init` 显示已退出 | 退出码为 0 表示初始化完成。`roomdeck` 和 `livekit` 应保持运行。 |
+| 手机能上传照片，但无法共享屏幕 | 先检查 HTTPS、浏览器权限和媒体 IP。默认网页用 TCP 8080，媒体还需检查 TCP 7881、UDP 7882 和 UDP 3478。只反代网页不一定能投屏，详见[投屏配置](docs/SCREEN-SHARING.md)。 |
+| 更新或迁移后要保留房间 | 操作前先停服，备份业务数据卷 `roomdeck-data` 和媒体配置卷 `roomdeck-media-config`。标准 Compose 也可用 `ROOMDECK_DATA_PATH=./data` 映射业务数据；已有数据请按[迁移说明](docs/DEPLOYMENT.md)复制后再切换。 |
 
-## 已实现
+## 房间里还能做什么
 
-- 简体中文 / English，自动识别浏览器语言并保存切换偏好。
-- 初始化、登录、房间预设与功能开关、保留期限、人数/容量限制。
-- 六位房间码、二维码、邀请轮换、昵称会话、成员移出/暂停上传。
-- 照片上传、方向校正、去元数据预览、文件附件下载。
-- 便签、链接、匿名单选/多选投票、结果隐藏与修改投票。
-- WebSocket 实时更新与断线状态恢复。
-- 内容精选/隐藏/删除，独立只读大屏、轮播、暂停与黑屏。
-- ZIP 导出、校验清单、到期删除、重启清理和单实例数据锁。
-- 宿主机数据映射，管理员可下载原文件名与磁盘路径的对应清单。
-- 每位成员可轮流投屏，多位观众与大屏同时观看，主持人可终止共享。
-- [谁是卧底与骰子猜点数](docs/GAMES.md)：私人信息、回合结算、积分与重连恢复。
+- **轮流投屏**：成员排队共享屏幕，其他人和现场大屏可以同时观看，主持人可以终止共享。表情、弹幕与断线恢复见[互动说明](docs/FEATURES-2026-09.md)。
+- **一起玩游戏**：打开[谁是卧底或骰子猜点数](docs/GAMES.md)，也可以在「游戏 → 画板 / 你画我猜」共同作画、保存 PNG，或开一局 2 至 12 人的限时猜画。
+- **分工主持**：按职责授予[协同主持权限](docs/BOARD-AND-COHOSTS.md)，让其他人帮忙带游戏。主持人也可以更换邀请、移出成员、暂停上传或临时让大屏黑屏。
+- **切换语言**：界面支持简体中文和英语，自动识别浏览器语言并记住手动选择。
 
-## 边界
+## 使用限制
 
-照片支持 JPEG/PNG/WebP；HEIC 和视频可作为普通文件共享，暂未实现 HEIC 预览和视频转码。默认原件下载关闭，原件可能保留拍摄位置信息。匿名投票按浏览器会话去重，不验证真实身份。
-
-当前为单实例开发版，最多 100 个房间、每房 2,000 条内容。默认每房 2 GB、50 人，设置中可调整容量与人数。更多阶段性实现差异见 [实现状态](docs/IMPLEMENTATION.md)，不能把原始设计文档的全部未来功能视为已完成。
+- **照片**：JPEG、PNG、WebP 支持预览，预览图会去除元数据。原件可能保留拍摄位置，默认关闭原件下载。HEIC 和视频可以作为文件分享，不提供 HEIC 预览或视频转码。
+- **投票**：支持单选、多选、隐藏结果和修改选票。匿名投票按浏览器会话去重，不核验真实身份。
+- **容量**：当前为单实例开发版，最多 100 个房间，每房最多 2,000 条内容。每房默认 2 GB、50 人，容量和人数可调整。更多限制见[实现状态](docs/IMPLEMENTATION.md)。
 
 ## 本地开发
 
@@ -64,16 +77,16 @@ cd ..
 go run ./cmd/roomdeck
 ```
 
-默认访问 `http://localhost:8080`，数据存储在 `./data`。验证命令和浏览器测试见开发文档。
+默认访问 `http://localhost:8080`，数据存储在 `./data`。验证命令和浏览器测试见[开发与测试](docs/DEVELOPMENT.md)。
 原生开发需额外启动 LiveKit 并配置媒体环境变量才能投屏，其他功能可独立运行。
 
-## 原始设计交付
+## 界面与源码
 
 当前正式界面采用暖白与深绿色的轻简风格。新版实机截图及改版前后对照可打开 [界面预览](docs/ui-preview.html)，设计规范见 [DESIGN.md](DESIGN.md)，检查与验证记录见 [UI / UX 改版记录](docs/UI-UX-AUDIT.md)。
 
 界面包含导航、弹窗、卡片与状态反馈动效，可观看 [桌面与手机录屏](docs/ui-motion.html)。
 
-正式源码位于 `cmd/`、`internal/`、`web/`。`prototype/` 和 `previews/` 是此前的静态设计预览，含演示数据，**不是正式业务程序**。设计文档在 `docs/RoomDeck-开发设计文档.md`。
+正式源码位于 `cmd/`、`internal/`、`web/`。`prototype/` 和 `previews/` 是此前的静态设计预览，含演示数据，**不是正式业务程序**。另见[设计文档](docs/RoomDeck-开发设计文档.md)和[互动功能预览](docs/features-preview.html)。
 
 ## 示例照片来源
 
@@ -87,10 +100,6 @@ go run ./cmd/roomdeck
 二维码为 https://roomdeck.example/join/7K3PM9 的真实编码，仅示范版式，不是有效活动入口。
 
 
-新增：共同画板、限时你画我猜与按职责授权的协同主持。入口及部署说明见 [画板与协同主持](docs/BOARD-AND-COHOSTS.md)。
-
----
-
-## 📄 许可证 / License
+## 许可证
 
 本项目采用 [AGPL-3.0](LICENSE) 开源协议。
