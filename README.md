@@ -13,12 +13,9 @@
 3. **电视打开只读大屏。** 主持人在手机或电脑上给照片点「加入上屏」，再把「现场大屏」切到「照片轮播」。**加入上屏只代表可以展示，不会切换当前模式。** 要显示文字，选「便签与链接」；要看票数，选「投票」并指定具体投票。
 4. **散场前导出 ZIP。** 下载并检查导出包和校验清单，别把临时房间当作长期相册。
 
-<details>
-<summary>查看主持人界面截图</summary>
-
-![RoomDeck 主持人控制台](docs/screenshots/ui-after/host.png)
-
-</details>
+| 主持人控制台 | 手机端投票 | 手机端游戏 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/ui-after/host.png" alt="主持人控制台" width="378"> | <img src="docs/screenshots/ui-after/guest.png" alt="访客在手机上投票" width="207"> | <img src="docs/screenshots/ui-after/games-mobile.png" alt="手机端游戏列表" width="207"> |
 
 ## 部署：选一种即可
 
