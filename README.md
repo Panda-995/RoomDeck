@@ -100,3 +100,15 @@ go run ./cmd/roomdeck
 ## 许可证
 
 本项目采用 [AGPL-3.0](LICENSE) 开源协议。
+
+---
+
+## Support | 支持
+
+如果这个项目对你有帮助，欢迎赞赏支持！
+
+<p align="center">
+  <img src=".github/赞赏码.png" width="200" alt="赞赏码">
+  <br>
+  <sub>赞赏码</sub>
+</p>
