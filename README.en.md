@@ -63,3 +63,15 @@ New: shared drawing board, timed Draw & guess, and scoped co-host permissions. S
 ## Published images and source builds
 
 Use `ghcr.io/panda-995/roomdeck:latest` for Linux amd64 and arm64. Download `compose.yaml`, then run `docker compose pull` and `docker compose up -d`. Media initialization is bundled in the image. To build from source, use `docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
+
+---
+
+## Support
+
+If this project helps you, your support is greatly appreciated!
+
+<p align="center">
+  <img src=".github/赞赏码.png" width="200" alt="Tip QR code">
+  <br>
+  <sub>Tip QR code</sub>
+</p>
